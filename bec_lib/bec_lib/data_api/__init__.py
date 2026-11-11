@@ -19,6 +19,16 @@ decoding -> data_path -> data_bundler, models, scenarios, emission.
 """
 
 from .data_bundler import CorrelationGroupError, DataBundler, SourceSeries, correlation_group
+from .data_path import (
+    BindContext,
+    DataPath,
+    DataSource,
+    EmissionSink,
+    SourceRequest,
+    SourceSpec,
+    apply_size_gate,
+    total_estimated_bytes,
+)
 from .models import (
     PAIRED_GROUP,
     SCAN_GROUP,
@@ -33,12 +43,21 @@ from .models import (
     SubscriptionUpdate,
     UpdateReason,
 )
+from .scenarios import TERMINAL_SCAN_STATES, ScanTarget, Scenario, classify
 
 __all__ = [
     "SourceSeries",
     "correlation_group",
     "CorrelationGroupError",
     "DataBundler",
+    "BindContext",
+    "DataPath",
+    "DataSource",
+    "EmissionSink",
+    "SourceRequest",
+    "SourceSpec",
+    "apply_size_gate",
+    "total_estimated_bytes",
     "AxisMode",
     "PAIRED_GROUP",
     "CorrelationGroup",
@@ -51,4 +70,8 @@ __all__ = [
     "SourceKind",
     "SubscriptionUpdate",
     "UpdateReason",
+    "ScanTarget",
+    "Scenario",
+    "TERMINAL_SCAN_STATES",
+    "classify",
 ]
