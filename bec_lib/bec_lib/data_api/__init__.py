@@ -44,10 +44,13 @@ from .models import (
     UpdateReason,
 )
 from .scenarios import TERMINAL_SCAN_STATES, ScanTarget, Scenario, classify
+from .subscription import DEFAULT_UPDATE_RATE, Subscription
 
 __all__ = [
     "SourceSeries",
     "correlation_group",
+    "Subscription",
+    "DEFAULT_UPDATE_RATE",
     "CorrelationGroupError",
     "DataBundler",
     "BindContext",
