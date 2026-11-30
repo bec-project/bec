@@ -3,6 +3,7 @@ from unittest import mock
 import h5py
 import numpy as np
 import pytest
+from redis import Redis
 
 from bec_lib import messages
 from bec_lib.alarm_handler import Alarms
@@ -908,3 +909,81 @@ def test_async_writer_unwritable_update_does_not_stop_other_signals(async_writer
     assert "timestamp" not in devices["monitor_async/monitor_async"]
     assert async_writer.written_signals == {"waveform": [WrittenAsyncSignal("waveform", (4,))]}
     async_writer.file_handle.close()
+
+
+def test_async_writer_skips_polling_when_all_signals_are_unsaved(tmp_path):
+    """The writer must not poll Redis when no signals are configured for saving."""
+
+    connector = mock.Mock()
+    connector.raw_xread.side_effect = Redis().xread
+
+    writer = AsyncWriter(
+        file_path=str(tmp_path / "test.h5"),
+        scan_id="scan_id",
+        scan_number=1234,
+        connector=connector,
+        devices=[],
+        async_signals=[
+            (
+                "monitor",
+                "data",
+                {"storage_name": "monitor_data", "describe": {"signal_info": {"saved": False}}},
+            )
+        ],
+    )
+
+    writer._run()
+
+    assert writer.stream_keys == {}
+    connector.raw_xread.assert_not_called()
+    connector.raise_alarm.assert_not_called()
+    assert writer.error_info is None
+
+
+def test_async_writer_polls_only_saved_signals(tmp_path):
+    """Only signals configured for saving should be polled."""
+
+    connector = mock.Mock()
+
+    writer = AsyncWriter(
+        file_path=str(tmp_path / "test.h5"),
+        scan_id="scan_id",
+        scan_number=1234,
+        connector=connector,
+        devices=[],
+        async_signals=[
+            (
+                "monitor",
+                "saved_data",
+                {"storage_name": "saved_data", "describe": {"signal_info": {"saved": True}}},
+            ),
+            (
+                "monitor",
+                "unsaved_data",
+                {"storage_name": "unsaved_data", "describe": {"signal_info": {"saved": False}}},
+            ),
+        ],
+    )
+
+    expected_stream = MessageEndpoints.device_async_signal(
+        scan_id="scan_id", device="monitor", signal="saved_data"
+    ).endpoint
+
+    def stop_after_read(*args, **kwargs):
+        writer.stop()
+        return []
+
+    connector.raw_xread.side_effect = stop_after_read
+
+    with mock.patch.object(writer, "write_data"):
+        writer._run()
+
+    assert writer.stream_keys == {expected_stream: "0-0"}
+
+    assert connector.raw_xread.call_args_list == [
+        mock.call({expected_stream: "0-0"}, block=500),
+        mock.call({expected_stream: "0-0"}, block=None),
+    ]
+
+    connector.raise_alarm.assert_not_called()
+    assert writer.error_info is None
