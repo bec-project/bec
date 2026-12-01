@@ -1,6 +1,30 @@
 # CHANGELOG
 
 
+## v4.12.3 (2026-12-01)
+
+### Bug Fixes
+
+- **scan-bundler**: Initialize callback state before subscribing
+  ([`fef28ec`](https://github.com/bec-project/bec/commit/fef28ecdee230211389504ea35399215bf7739d6))
+
+- **scan-bundler**: Serialize status updates and allow metadata subscriptions
+  ([`c7ca68c`](https://github.com/bec-project/bec/commit/c7ca68cb58bf332a89dd180619534a3a5025955b))
+
+- **scihub**: Publish plugin repo metrics on every poll
+  ([`7902f90`](https://github.com/bec-project/bec/commit/7902f90f0f8ed3815f116faec47dccecec35939d))
+
+### Refactoring
+
+- **bec_lib**: Remove the pandas export of scan data
+  ([`2575a12`](https://github.com/bec-project/bec/commit/2575a1242ef6a9a4d9d4c42807041aff1b8d1505))
+
+### Testing
+
+- **client**: Use connector mock for RPC scan manager
+  ([`126c7dd`](https://github.com/bec-project/bec/commit/126c7dd71b80941739141793e76102cdb8d16c53))
+
+
 ## v4.12.2 (2026-11-27)
 
 ### Bug Fixes
