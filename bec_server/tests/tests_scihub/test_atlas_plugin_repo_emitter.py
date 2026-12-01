@@ -44,7 +44,7 @@ def test_plugin_repo_emitter_emits_dirty_state(atlas_connector):
     )
 
 
-def test_plugin_repo_emitter_does_not_emit_unchanged_metric(atlas_connector):
+def test_plugin_repo_emitter_emits_unchanged_metrics_on_each_poll(atlas_connector):
     with (
         mock.patch(
             "bec_server.scihub.atlas.atlas_plugin_repo_emitter.plugin_helper.plugins_installed",
@@ -75,7 +75,16 @@ def test_plugin_repo_emitter_does_not_emit_unchanged_metric(atlas_connector):
         finally:
             emitter.shutdown()
 
-    mock_publish.assert_not_called()
+    mock_publish.assert_called_once_with(
+        "plugin_repo",
+        {
+            "is_dirty": False,
+            "commits_ahead_of_main": 4,
+            "commits_behind_main": 1,
+            "lines_added_since_main": 5,
+            "lines_deleted_since_main": 2,
+        },
+    )
 
 
 def test_plugin_repo_emitter_emits_false_when_no_plugin_is_installed(atlas_connector):
