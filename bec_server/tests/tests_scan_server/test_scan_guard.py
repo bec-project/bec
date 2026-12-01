@@ -7,8 +7,8 @@ import pytest
 from bec_lib import messages
 from bec_lib.endpoints import MessageEndpoints
 from bec_lib.redis_connector import MessageObject
+from bec_lib.scan_queue_status import ScanQueueStatus
 from bec_server.scan_server.scan_guard import ScanGuard, ScanRejection, ScanStatus
-from bec_server.scan_server.scan_queue import ScanQueueStatus
 from bec_server.scan_server.tests.fixtures import scan_server_mock
 
 

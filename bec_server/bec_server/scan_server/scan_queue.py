@@ -6,7 +6,6 @@ import threading
 import time
 import traceback
 import uuid
-from enum import Enum
 from typing import TYPE_CHECKING, Deque, Literal, TypeAlias
 
 from rich.console import Console
@@ -16,6 +15,7 @@ from bec_lib import messages
 from bec_lib.alarm_handler import Alarms
 from bec_lib.endpoints import MessageEndpoints
 from bec_lib.logger import bec_logger
+from bec_lib.scan_queue_status import InstructionQueueStatus, ScanQueueStatus
 
 from .instruction_handler import InstructionHandler
 from .scan_assembler import ScanAssembler
@@ -43,23 +43,6 @@ def requires_queue(fcn):
 ExitInfoType: TypeAlias = tuple[
     Literal["halted", "aborted", "user_completed"], Literal["user", "alarm"]
 ]
-
-
-class InstructionQueueStatus(Enum):
-    STOPPED = -1
-    PENDING = 0
-    IDLE = 1
-    PAUSED = 2
-    DEFERRED_PAUSE = 3
-    RUNNING = 4
-    COMPLETED = 5
-    CANCELLED = 6
-
-
-class ScanQueueStatus(Enum):
-    PAUSED = 0
-    RUNNING = 1
-    LOCKED = 2
 
 
 class QueueManager:

@@ -9,16 +9,11 @@ from bec_lib import messages
 from bec_lib.alarm_handler import Alarms
 from bec_lib.endpoints import MessageEndpoints
 from bec_lib.redis_connector import MessageObject
+from bec_lib.scan_queue_status import InstructionQueueStatus, ScanQueueStatus
 from bec_server.scan_server.device_lock_registry import DeviceLockRegistry
 from bec_server.scan_server.direct_scan_worker import DirectScanWorker
 from bec_server.scan_server.errors import ScanAbortion
-from bec_server.scan_server.scan_queue import (
-    DirectInstructionQueueItem,
-    InstructionQueueStatus,
-    QueueManager,
-    ScanQueue,
-    ScanQueueStatus,
-)
+from bec_server.scan_server.scan_queue import DirectInstructionQueueItem, QueueManager, ScanQueue
 from bec_server.scan_server.scans.scan_base import ScanType
 from bec_server.scan_server.tests.fixtures import scan_server_mock
 from bec_server.scan_server.tests.utils import NoopScan

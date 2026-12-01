@@ -6,14 +6,10 @@ from unittest import mock
 import pytest
 
 from bec_lib import messages
+from bec_lib.scan_queue_status import InstructionQueueStatus
 from bec_lib.tests.fixtures import dm_with_devices
 from bec_server.scan_server.errors import ScanAbortion
-from bec_server.scan_server.scan_queue import (
-    DirectInstructionQueueItem,
-    InstructionQueueStatus,
-    QueueManager,
-    ScanQueue,
-)
+from bec_server.scan_server.scan_queue import DirectInstructionQueueItem, QueueManager, ScanQueue
 from bec_server.scan_server.scan_worker import ScanWorker
 
 

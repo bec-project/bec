@@ -14,6 +14,10 @@ from rich.table import Table
 from bec_lib import messages
 from bec_lib.endpoints import MessageEndpoints
 from bec_lib.scan_queue_cache import ScanQueueCache
+from bec_lib.scan_queue_status import (
+    NON_RESULT_INSTRUCTION_QUEUE_STATUS_NAMES,
+    TERMINAL_INSTRUCTION_QUEUE_STATUS_NAMES,
+)
 from bec_lib.utils import threadlocked
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -317,7 +321,7 @@ class QueueStorage:
                 item.queue_id
                 for queue in queue_msg.queue.values()
                 for item in queue.info
-                if item.status not in {"PENDING", "CANCELLED"}
+                if item.status not in NON_RESULT_INSTRUCTION_QUEUE_STATUS_NAMES
             ),
         )
         self._update_queue_history()
@@ -339,8 +343,8 @@ class QueueStorage:
                     )
                 )
                 if ii > 20:
-                    # only keep the last 20 queue items in storage to avoid
-                    # evicting too many items just because of a large queue
+                    # Avoid creating the entire backlog in one update. Existing items
+                    # are updated above, and retain() keeps all live entries.
                     break
 
         self._request_queue_ids = {
@@ -355,7 +359,7 @@ class QueueStorage:
                     continue
                 for block in entry.request_blocks:
                     live_requests.setdefault(block.RID, entry.queue_id)
-                    if entry.status not in {"COMPLETED", "STOPPED", "CANCELLED"}:
+                    if entry.status not in TERMINAL_INSTRUCTION_QUEUE_STATUS_NAMES:
                         active_requests.setdefault(block.RID, entry.queue_id)
         self._request_queue_ids.update(live_requests)
         self._request_queue_ids.update(active_requests)

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from bec_lib.callback_handler import CallbackHandler
 from bec_lib.logger import bec_logger
 from bec_lib.scan_queue_cache import ScanQueueCache
+from bec_lib.scan_queue_status import NON_RESULT_INSTRUCTION_QUEUE_STATUS_NAMES
 
 logger = bec_logger.logger
 
@@ -109,7 +110,13 @@ class RequestItem:
 
 
 class RequestStorage:
-    """stores request items"""
+    """Store queued requests and a separate buffer of requests not yet seen in a queue.
+
+    The public storage view contains bounded history followed by live queued requests.
+    Requests awaiting their first queue snapshot, including rejected requests that never
+    queue, are excluded from its iteration, length, and indexing. They remain available
+    through find_request_by_ID() until the separate pending buffer evicts them.
+    """
 
     def __init__(self, scan_manager: ScanManager, maxlen=100) -> None:
         self._cache = ScanQueueCache[RequestItem](maxlen, key=lambda item: item.requestID)
@@ -138,7 +145,7 @@ class RequestStorage:
                     for queue in queue_msg.queue.values()
                     for item in queue.info
                     for block in item.request_blocks
-                    if item.status not in {"PENDING", "CANCELLED"}
+                    if item.status not in NON_RESULT_INSTRUCTION_QUEUE_STATUS_NAMES
                 ),
             )
 

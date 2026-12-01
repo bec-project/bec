@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 from bec_lib import messages
 from bec_lib.alarm_handler import Alarms
 from bec_lib.logger import bec_logger
+from bec_lib.scan_queue_status import InstructionQueueStatus
 from bec_server.scan_server.errors import DeviceInstructionError, ScanAbortion, UserScanInterruption
-from bec_server.scan_server.scan_queue import InstructionQueueStatus
 from bec_server.scan_server.scans.scan_base import ScanBase
 
 logger = bec_logger.logger
