@@ -30,12 +30,6 @@ class ScanBundler(BECService):
 
         self.device_manager = None
         self._start_device_manager()
-        self.connector.register(
-            patterns=MessageEndpoints.device_read("*"),
-            cb=self._device_read_callback,
-            name="device_read_register",
-        )
-        self.connector.register(MessageEndpoints.scan_status(), cb=self._scan_status_callback)
         self.sync_storage = {}
         self.monitored_devices = {}
         self.baseline_devices = {}
@@ -50,6 +44,13 @@ class ScanBundler(BECService):
         self._lock = threading.RLock()
         self._emitter = []
         self._initialize_emitters()
+        # Register only once callbacks can use the storage, workers, lock, and emitters.
+        self.connector.register(
+            patterns=MessageEndpoints.device_read("*"),
+            cb=self._device_read_callback,
+            name="device_read_register",
+        )
+        self.connector.register(MessageEndpoints.scan_status(), cb=self._scan_status_callback)
         self.connector.register(
             MessageEndpoints.scan_queue_status(), cb=self.on_scan_queue_status_update
         )
