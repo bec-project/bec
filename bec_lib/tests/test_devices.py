@@ -418,7 +418,7 @@ def test_rpc_client_messages_do_not_replay_scan_messages(
 ):
     client = dev.samx.root.parent.parent
     # No stream callback runs in this manager: delivery can lag until after the RPC returns.
-    manager = ScanManager(mock.Mock())
+    manager = ScanManager(ConnectorMock())
     client.live_updates_config.print_client_messages = print_messages
     rpc_messages = []
     pending = {}
