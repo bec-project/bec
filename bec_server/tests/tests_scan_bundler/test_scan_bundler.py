@@ -1,3 +1,5 @@
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 import pytest
@@ -271,7 +273,7 @@ def test_scan_status_callback(scan_bundler_mock, scan_msg):
                     "num_points": 143,
                 },
             ),
-            [],
+            {},
         ],
         [
             messages.ScanStatusMessage(
@@ -287,7 +289,7 @@ def test_scan_status_callback(scan_bundler_mock, scan_msg):
                     "num_points": 143,
                 },
             ),
-            ["6ff7a89a-79e5-43ad-828b-c1e1aeed5803"],
+            {"6ff7a89a-79e5-43ad-828b-c1e1aeed5803": {"status": "open"}},
         ],
     ],
 )
@@ -341,6 +343,94 @@ def test_status_modification(scan_bundler_mock):
     )
     scan_bundler_mock._scan_status_modification(msg)
     assert scan_bundler_mock.sync_storage[scan_id]["info"] == {}
+
+
+def test_scan_status_initialization_is_atomic(scan_bundler_mock):
+    sb = scan_bundler_mock
+    scan_id = "fast-scan"
+    msg = messages.ScanStatusMessage(
+        scan_id=scan_id, status="closed", info={"readout_priority": {}}
+    )
+    initialized = threading.Event()
+    release_initializer = threading.Event()
+    callback_started = threading.Event()
+    cleanup_during_initialization = threading.Event()
+    initialize = sb._initialize_scan_container
+    cleanup = sb.cleanup_storage
+
+    def initialize_and_pause(status):
+        initialize(status)
+        initialized.set()
+        assert release_initializer.wait(timeout=5)
+
+    def observe_cleanup():
+        if initialized.is_set() and not release_initializer.is_set():
+            cleanup_during_initialization.set()
+        cleanup()
+
+    def deliver_open_callback():
+        callback_started.set()
+        sb._scan_status_callback(MessageObject("", msg.model_copy(update={"status": "open"})))
+
+    with (
+        mock.patch.object(sb, "_initialize_scan_container", side_effect=initialize_and_pause),
+        mock.patch.object(sb, "cleanup_storage", side_effect=observe_cleanup),
+        mock.patch.object(sb, "run_emitter"),
+        ThreadPoolExecutor(max_workers=2) as executor,
+    ):
+        snapshot = executor.submit(sb.handle_scan_status_message, msg)
+        callback = None
+        try:
+            assert initialized.wait(timeout=5)
+            callback = executor.submit(deliver_open_callback)
+            assert callback_started.wait(timeout=5)
+            raced = cleanup_during_initialization.wait(timeout=0.2)
+        finally:
+            release_initializer.set()
+            snapshot.result(timeout=5)
+            if callback is not None:
+                callback.result(timeout=5)
+
+    assert not raced, "cleanup ran before initialization registered the scan in history"
+    assert scan_id in sb.scan_id_history
+    assert scan_id in sb.storage_initialized
+    assert sb.sync_storage[scan_id]["status"] == "closed"
+
+
+@pytest.mark.parametrize("status", ["closed", "aborted", "halted", "user_completed"])
+def test_late_open_does_not_reopen_finished_scan(scan_bundler_mock, status):
+    sb = scan_bundler_mock
+    scan_id = "fast-scan"
+    msg = messages.ScanStatusMessage(
+        scan_id=scan_id,
+        status=status,
+        info={"readout_priority": {}, "scan_type": "software_triggered", "monitor_sync": "bec"},
+    )
+    devices = sb.device_manager.devices
+    with (
+        mock.patch.object(type(devices), "monitored_devices", return_value=[devices.samx]),
+        mock.patch.object(type(devices), "baseline_devices", return_value=[devices.samy]),
+        mock.patch.object(sb, "run_emitter") as emit,
+    ):
+        sb.handle_scan_status_message(msg)
+        sb._scan_status_callback(MessageObject("", msg.model_copy(update={"status": "open"})))
+        assert sb.sync_storage[scan_id]["status"] == status
+        assert [
+            call for call in emit.call_args_list if call.args[0] == "on_scan_status_update"
+        ] == [mock.call("on_scan_status_update", msg)]
+
+        # Reads can still arrive after the terminal snapshot and delayed open event.
+        for device, priority in [("samx", "monitored"), ("samy", "baseline")]:
+            reading = messages.DeviceMessage(
+                signals={device: {"value": 1}},
+                metadata={"scan_id": scan_id, "point_id": 0, "readout_priority": priority},
+            )
+            sb._add_device_to_storage([reading], device)
+
+        emit.assert_any_call("on_scan_point_emit", scan_id, 0)
+        emit.assert_any_call("on_baseline_emit", scan_id)
+        assert sb.sync_storage[scan_id][0] == {"samx": {"samx": {"value": 1}}}
+        assert sb.sync_storage[scan_id]["baseline"] == {"samy": {"samy": {"value": 1}}}
 
 
 @pytest.mark.parametrize(

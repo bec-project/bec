@@ -13,6 +13,7 @@ from bec_lib.bec_service import BECService
 from bec_lib.devicemanager import DeviceManagerBase
 from bec_lib.endpoints import MessageEndpoints
 from bec_lib.logger import bec_logger
+from bec_lib.utils.threading_utils import threadlocked
 
 from .bec_emitter import BECEmitter
 
@@ -46,7 +47,7 @@ class ScanBundler(BECService):
         self.executor = ThreadPoolExecutor(max_workers=4)
         self.executor_tasks = collections.deque(maxlen=100)
         self.scan_id_history = collections.deque(maxlen=10)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._emitter = []
         self._initialize_emitters()
         self.connector.register(
@@ -84,8 +85,9 @@ class ScanBundler(BECService):
         msg: messages.ScanStatusMessage = msg.value
         self.handle_scan_status_message(msg)
 
+    @threadlocked
     def handle_scan_status_message(self, msg: messages.ScanStatusMessage) -> None:
-        """handle scan status messages"""
+        """Apply status updates atomically across subscription callbacks and read workers."""
         logger.info(f"Received new scan status: {msg}")
         scan_id = msg.content["scan_id"]
         if not scan_id:
@@ -95,6 +97,15 @@ class ScanBundler(BECService):
             self._initialize_scan_container(msg)
             if scan_id not in self.scan_id_history:
                 self.scan_id_history.append(scan_id)
+        # A worker can read the terminal snapshot before the queued open event arrives.
+        # Keep terminal state and avoid reopening emitter subscriptions for that old event.
+        if msg.status == "open" and self.sync_storage[scan_id]["status"] in [
+            "closed",
+            "aborted",
+            "halted",
+            "user_completed",
+        ]:
+            return
         if msg.content.get("status") != "open":
             self._scan_status_modification(msg)
         self.run_emitter("on_scan_status_update", msg)
@@ -381,6 +392,7 @@ class ScanBundler(BECService):
             self.connector.get(MessageEndpoints.device_readback(dev.name), pipe)
         return [msg.content["signals"] for msg in self.connector.execute_pipeline(pipe)]
 
+    @threadlocked
     def cleanup_storage(self):
         """remove old scan_ids to free memory"""
         remove_scan_ids = []
