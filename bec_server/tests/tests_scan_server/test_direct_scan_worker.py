@@ -6,13 +6,10 @@ import pytest
 from bec_lib import messages
 from bec_lib.alarm_handler import Alarms
 from bec_lib.endpoints import MessageEndpoints
+from bec_lib.scan_queue_status import InstructionQueueStatus
 from bec_server.scan_server.direct_scan_worker import DirectScanWorker
 from bec_server.scan_server.errors import DeviceInstructionError, ScanAbortion, UserScanInterruption
-from bec_server.scan_server.scan_queue import (
-    DirectInstructionQueueItem,
-    InstructionQueueStatus,
-    ScanQueue,
-)
+from bec_server.scan_server.scan_queue import DirectInstructionQueueItem, ScanQueue
 from bec_server.scan_server.scans.scan_base import ScanBase
 from bec_server.scan_server.scans.scan_modifier import ScanModifier, scan_hook, scan_hook_impl
 from bec_server.scan_server.tests.utils import ScanServerMock

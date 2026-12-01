@@ -20,13 +20,16 @@ class ScanQueueCache(Generic[_Item]):
     """Keep live entries and bounded histories of results and other departures.
 
     Each history category retains at most maxlen entries, so cancelled backlogs cannot
-    evict results and cancellation outcomes remain observable.
+    evict results and cancellation outcomes remain observable. A maxlen of None leaves
+    both histories unbounded.
 
     The owning storage synchronizes access. Iteration and indexing expose history
-    followed by live entries, with each object appearing once.
+    followed by live entries, with each object appearing once. Indexing materializes
+    this view and takes time and temporary memory proportional to its size; use get()
+    for repeated ID lookups.
     """
 
-    def __init__(self, maxlen: int, key: Callable[[_Item], str]) -> None:
+    def __init__(self, maxlen: int | None, key: Callable[[_Item], str]) -> None:
         if maxlen is not None and maxlen < 0:
             raise ValueError("maxlen must be non-negative")
         self.maxlen = maxlen

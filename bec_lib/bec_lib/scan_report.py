@@ -16,6 +16,7 @@ from bec_lib.bec_errors import ScanAbortion
 from bec_lib.endpoints import MessageEndpoints
 from bec_lib.logger import bec_logger
 from bec_lib.scan_items import ScanItem
+from bec_lib.scan_queue_status import FAILED_INSTRUCTION_QUEUE_STATUS_NAMES
 
 if TYPE_CHECKING:  # pragma: no cover
     from bec_lib.client import BECClient
@@ -252,7 +253,7 @@ class ScanReport:
         while True:
             if conditions_are_met():
                 break
-            if self.status in ["STOPPED", "CANCELLED"]:
+            if self.status in FAILED_INSTRUCTION_QUEUE_STATUS_NAMES:
                 raise ScanAbortion
             self._client.callbacks.poll()
             time.sleep(sleep_time)

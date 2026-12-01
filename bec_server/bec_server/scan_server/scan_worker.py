@@ -7,10 +7,11 @@ from typing import TYPE_CHECKING
 from bec_lib import messages
 from bec_lib.alarm_handler import Alarms
 from bec_lib.logger import bec_logger
+from bec_lib.scan_queue_status import InstructionQueueStatus
 
 from .direct_scan_worker import DirectScanWorker
 from .errors import ScanAbortion
-from .scan_queue import DirectInstructionQueueItem, InstructionQueueStatus
+from .scan_queue import DirectInstructionQueueItem
 
 logger = bec_logger.logger
 

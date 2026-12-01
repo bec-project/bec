@@ -15,6 +15,7 @@ from bec_lib.live_scan_data import LiveScanData
 from bec_lib.logger import bec_logger
 from bec_lib.scan_data_container import ScanDataContainer
 from bec_lib.scan_queue_cache import ScanQueueCache
+from bec_lib.scan_queue_status import NON_RESULT_INSTRUCTION_QUEUE_STATUS_NAMES
 from bec_lib.utils import threadlocked
 
 logger = bec_logger.logger
@@ -480,8 +481,9 @@ class ScanStorage:
         """Create new scan items based on queue status information.
 
         This method is thread-safe and processes queue status messages to create ScanItem
-        instances for any scans that don't already exist in storage. It limits processing
-        to the most recent 5 queue items to avoid excessive memory usage.
+        instances for scans that don't already exist in storage. Creation processes the
+        initial portion of each queue snapshot to limit work per update. All live scan
+        IDs are retained independently of this creation limit.
 
         Args:
             queue_msg(messages.ScanQueueStatusMessage): The queue status message containing scan info.
@@ -500,7 +502,7 @@ class ScanStorage:
                 for item in queue.info
                 for scan_id in item.scan_id
                 if scan_id is not None
-                if item.status not in {"PENDING", "CANCELLED"}
+                if item.status not in NON_RESULT_INSTRUCTION_QUEUE_STATUS_NAMES
             ),
         )
         for queue in queue_msg.queue.values():
@@ -521,6 +523,6 @@ class ScanStorage:
                         status=queue_item.status,  # type: ignore[attr-defined]
                     )
                 if ii > 5:
-                    # only keep the last 5 queue items in storage to avoid
-                    # evicting too many items just because of a large queue
+                    # Limit scan creation work for large snapshots. The cache retains
+                    # all live entries independently of this creation limit.
                     break
