@@ -19,7 +19,6 @@ class AtlasPluginRepoEmitter:
     def __init__(self, atlas_connector: AtlasConnector, poll_interval_s: float = 600.0) -> None:
         self.atlas_connector = atlas_connector
         self._poll_interval_s = poll_interval_s
-        self._last_plugin_repo_metrics: dict[str, int | bool] | None = None
         self._shutdown_event = threading.Event()
         self._poll_thread = threading.Thread(
             target=self._poll_plugin_repo, daemon=True, name="atlas_plugin_repo_emitter"
@@ -35,9 +34,6 @@ class AtlasPluginRepoEmitter:
         metrics = self._get_plugin_repo_metrics()
         if metrics is None:
             return
-        if metrics == self._last_plugin_repo_metrics:
-            return
-        self._last_plugin_repo_metrics = metrics
         self.atlas_connector.connector.publish_metrics("plugin_repo", metrics)
 
     def _get_plugin_repo_metrics(self) -> dict[str, int | bool] | None:
