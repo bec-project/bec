@@ -168,9 +168,25 @@ def test_access_demo_set_default_non_admin_allows_non_admin_namespaces(access_co
             f"&{EndpointType.USER.value}/*",
             f"&{EndpointType.INFO.value}/*",
             f"&{MessageEndpoints.public_file('*', '*').endpoint}",
+            f"&{MessageEndpoints.device_info('*').endpoint}",
         ]
     )
     assert f"&{EndpointType.ADMIN.value}/*" not in acl_info["channels"]
+
+
+@pytest.mark.parametrize("account_setup", ["add_user", "add_account", "set_default_non_admin"])
+def test_access_demo_non_admin_accounts_allow_device_info_pattern(
+    access_control, bec_access, account_setup
+):
+    if account_setup == "add_account":
+        access_control.add_account("operator", None, "user")
+        username = "operator"
+    else:
+        getattr(access_control, account_setup)()
+        username = "user" if account_setup == "add_user" else "default"
+
+    acl_info = bec_access.connector._managed_connection._redis_conn.acl_getuser(username)
+    assert f"&{MessageEndpoints.device_info('*').endpoint}" in acl_info["channels"]
 
 
 def test_access_demo_main_non_admin_mode():

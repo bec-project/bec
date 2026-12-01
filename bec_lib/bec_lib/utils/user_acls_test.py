@@ -55,6 +55,7 @@ class BECAccessDemo:  # pragma: no cover
                 f"personal/{self.username}/*",
                 "user/*",
                 MessageEndpoints.public_file("*", "*").endpoint,
+                MessageEndpoints.device_info("*").endpoint,
                 # MessageEndpoints.device_read("*").endpoint, # probably not even needed
             ],
             commands=["+keys"],
@@ -92,6 +93,7 @@ class BECAccessDemo:  # pragma: no cover
                     f"personal/{name}/*",
                     "user/*",
                     MessageEndpoints.public_file("*", "*").endpoint,
+                    MessageEndpoints.device_info("*").endpoint,
                     # MessageEndpoints.device_read("*").endpoint, # probably not even needed
                 ],
                 "commands": ["+keys"],
@@ -175,7 +177,10 @@ class BECAccessDemo:  # pragma: no cover
             channels=[
                 f"{namespace}/*" for namespace in read_write_namespaces + read_only_namespaces
             ]
-            + [MessageEndpoints.public_file("*", "*").endpoint],
+            + [
+                MessageEndpoints.public_file("*", "*").endpoint,
+                MessageEndpoints.device_info("*").endpoint,
+            ],
             commands=["+keys"],
             reset_channels=True,
             reset_keys=True,
