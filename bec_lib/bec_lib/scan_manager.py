@@ -80,8 +80,10 @@ class ScanManager:
         queue = self.connector.get(MessageEndpoints.scan_queue_status())
         if queue is None:
             return
-        self.queue_storage.restore_status(queue)
-        self.scan_storage.update_with_queue_status(queue)  # adds only scans it lacks
+        if self.queue_storage.restore_status(queue):
+            # Restore live caches only when the stored queue snapshot was accepted.
+            self.request_storage.update_with_queue_status(queue)
+            self.scan_storage.update_with_queue_status(queue)
         status = self.connector.get(MessageEndpoints.scan_status())
         if not isinstance(status, messages.ScanStatusMessage):
             return

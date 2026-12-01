@@ -26,7 +26,6 @@ from bec_lib.device import (
 )
 from bec_lib.devicemanager import DeviceContainer, DeviceManagerBase
 from bec_lib.endpoints import MessageEndpoints
-from bec_lib.queue_items import QueueItem
 from bec_lib.scan_manager import ScanManager
 from bec_lib.signature_serializer import signature_to_dict
 from bec_lib.tests.fixtures import device_manager_class
@@ -444,8 +443,33 @@ def test_rpc_client_messages_do_not_replay_scan_messages(
             messages.RequestResponseMessage(accepted=True, message={}, metadata={"RID": request_id})
         )
         if queued:
-            manager.queue_storage.storage.append(
-                QueueItem(manager, request_id, [mock.Mock(RID=request_id)], "running", None, [])
+            block = messages.RequestBlock(
+                msg=msg,
+                RID=request_id,
+                readout_priority={},
+                is_scan=False,
+                scan_number=None,
+                scan_id=None,
+            )
+            manager.update_with_queue_status(
+                messages.ScanQueueStatusMessage(
+                    queue={
+                        "primary": messages.ScanQueueStatus(
+                            info=[
+                                messages.QueueInfoEntry(
+                                    queue_id=request_id,
+                                    scan_id=[None],
+                                    is_scan=[False],
+                                    request_blocks=[block],
+                                    scan_number=[None],
+                                    status="RUNNING",
+                                    active_request_block=block,
+                                )
+                            ],
+                            status="RUNNING",
+                        )
+                    }
+                )
             )
         assert (manager.request_storage.find_request_by_ID(request_id).queue is not None) == queued
         emit_message()

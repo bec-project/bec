@@ -296,16 +296,21 @@ class QueueStorage:
         return capture.get()
 
     @threadlocked
-    def restore_status(self, queue_msg: messages.ScanQueueStatusMessage) -> None:
+    def restore_status(self, queue_msg: messages.ScanQueueStatusMessage) -> bool:
         """
         Take the queue status the server stored, unless a published one has already arrived:
         that one is newer.
 
         Args:
             queue_msg (messages.ScanQueueStatusMessage): The stored queue status.
+
+        Returns:
+            bool: True if the stored snapshot was applied, False if a published one was kept.
         """
-        if not self._status_received:
-            self._apply_status(queue_msg)
+        if self._status_received:
+            return False
+        self._apply_status(queue_msg)
+        return True
 
     @threadlocked
     def update_with_status(self, queue_msg: messages.ScanQueueStatusMessage) -> None:

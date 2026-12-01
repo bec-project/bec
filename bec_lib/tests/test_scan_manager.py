@@ -886,3 +886,49 @@ def test_request_before_snapshot_preserves_result_history(scan_manager, scan_que
     scan_manager.update_with_queue_status(scan_queue_status_msg)
     assert scan_manager.request_storage.find_request_by_ID(rid) is original
     assert scan_manager.request_storage.find_request_by_ID("awaiting-2") is not None
+
+
+@pytest.mark.parametrize("published_first", [False, True])
+def test_startup_queue_restore_keeps_live_caches_consistent(
+    scan_manager, scan_queue_status_msg, published_first
+):
+    """A stored snapshot initializes caches only if no newer queue has arrived."""
+    stored = scan_queue_status_msg.model_copy(deep=True)
+    stored.queue["primary"].info = stored.queue["primary"].info[:1]
+    stored_entry = stored.queue["primary"].info[0]
+    stored_block = stored_entry.request_blocks[0]
+    published = stored.model_copy(deep=True)
+    published_entry = published.queue["primary"].info[0]
+    published_block = published_entry.request_blocks[0]
+    published_entry.queue_id = "published-queue"
+    published_entry.scan_id = ["published-scan"]
+    published_block.scan_id = "published-scan"
+    published_block.RID = "published-request"
+    published_block.msg.metadata["RID"] = published_block.RID
+
+    # A response/request can arrive before its first queue snapshot.
+    expected = published_entry if published_first else stored_entry
+    expected_block = expected.request_blocks[0]
+    scan_manager.request_storage.update_with_request(expected_block.msg)
+    request = scan_manager.request_storage.find_request_by_ID(expected_block.RID)
+    if published_first:
+        scan_manager.update_with_queue_status(published)
+        current_scan = scan_manager.scan_storage.current_scan
+
+    scan_manager.connector.get.side_effect = lambda endpoint: (
+        stored if endpoint == MessageEndpoints.scan_queue_status() else None
+    )
+    scan_manager._load_stored_state()
+
+    scans = scan_manager.scan_storage
+    assert scans._cache.is_live(expected_block.scan_id)
+    assert scan_manager.request_storage._cache.is_live(expected_block.RID)
+    assert scan_manager.request_storage.find_request_by_ID(expected_block.RID) is request
+    assert scans.storage[-1] is scans.current_scan
+    assert scans.current_scan.scan_id == expected_block.scan_id
+    if published_first:
+        assert scans.current_scan is current_scan
+        assert scans.find_scan_by_ID(stored_block.scan_id) is None
+        # A later publication must retain the same running scan object.
+        scan_manager.update_with_queue_status(published)
+        assert scans.current_scan is current_scan
