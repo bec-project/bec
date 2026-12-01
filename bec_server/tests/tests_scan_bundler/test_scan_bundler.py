@@ -7,6 +7,9 @@ import pytest
 from bec_lib import messages
 from bec_lib.connector import MessageObject
 from bec_lib.endpoints import MessageEndpoints
+from bec_lib.service_config import ServiceConfig
+from bec_lib.tests.utils import ConnectorMock
+from bec_server.scan_bundler import ScanBundler
 
 # pylint: disable=missing-function-docstring
 # pylint: disable=protected-access
@@ -25,6 +28,61 @@ def dummy_device_data_message(dummy_signal_data):
     return messages.DeviceMessage(
         signals=dummy_signal_data, metadata={"scan_id": "scan_id", "readout_priority": "monitored"}
     )
+
+
+@pytest.mark.parametrize("subscription", ["device_read", "scan_status"])
+def test_init_handles_immediate_subscription_callbacks(dm_with_devices, subscription):
+    scan_id = "already-running-scan"
+    status = messages.ScanStatusMessage(
+        scan_id=scan_id,
+        status="open",
+        info={
+            "scan_type": "software_triggered",
+            "readout_priority": {"monitored": ["samx"]},
+            "monitor_sync": "bec",
+        },
+    )
+    reading = messages.DeviceMessage(
+        signals={"samx": {"value": 1}},
+        metadata={"scan_id": scan_id, "point_id": 0, "readout_priority": "monitored"},
+    )
+    delivered = []
+
+    def register(connector, topics=None, patterns=None, cb=None, **_kwargs):
+        if subscription == "device_read" and patterns == MessageEndpoints.device_read("*"):
+            connector._get_buffer[MessageEndpoints.public_scan_info(scan_id).endpoint] = status
+            cb(MessageObject(MessageEndpoints.device_read("samx").endpoint, reading))
+            # The worker must be able to finish before registration returns.
+            for future in cb.__self__.executor_tasks:
+                future.result(timeout=5)
+            delivered.append(subscription)
+        elif subscription == "scan_status" and topics == MessageEndpoints.scan_status():
+            cb(MessageObject(topics.endpoint, status))
+            delivered.append(subscription)
+
+    bundler = ScanBundler.__new__(ScanBundler)
+    with (
+        mock.patch.object(ConnectorMock, "register", new=register),
+        mock.patch.object(
+            ScanBundler,
+            "_start_device_manager",
+            new=lambda self: setattr(self, "device_manager", dm_with_devices),
+        ),
+        mock.patch.object(ScanBundler, "_start_update_service_info"),
+        mock.patch.object(ScanBundler, "_start_metrics_emitter"),
+    ):
+        try:
+            bundler.__init__(ServiceConfig(redis={"host": "dummy", "port": 6379}), ConnectorMock)
+            assert delivered == [subscription]
+            assert bundler.sync_storage[scan_id]["info"] == status.info
+            assert scan_id in bundler.storage_initialized
+            if subscription == "device_read":
+                assert bundler.device_storage["samx"] == reading.signals
+        finally:
+            if hasattr(bundler, "executor"):
+                bundler.shutdown()
+            else:
+                bundler.connector.shutdown()
 
 
 def test_device_read_callback(scan_bundler_mock, dummy_signal_data):
