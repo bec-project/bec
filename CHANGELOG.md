@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v4.13.0 (2026-12-01)
+
+### Features
+
+- **file-writer**: Support async signal aliases
+  ([`5562b4f`](https://github.com/bec-project/bec/commit/5562b4fb72d6012d94fd5c5b3604ddcfef72c092))
+
+### Refactoring
+
+- **file-writer**: Remove unused file content messages
+  ([`739b320`](https://github.com/bec-project/bec/commit/739b32045e526e6a5b38b308d39833e5a3b461f7))
+
+
 ## v4.12.3 (2026-12-01)
 
 ### Bug Fixes
