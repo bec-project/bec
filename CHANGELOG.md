@@ -1,6 +1,22 @@
 # CHANGELOG
 
 
+## v4.13.1 (2026-12-02)
+
+### Bug Fixes
+
+- Preserve published queue caches during startup restore
+  ([`b30655a`](https://github.com/bec-project/bec/commit/b30655a69490ba1203d5072d906ca9ff4608b915))
+
+- **client**: Retain live scan requests and bounded result history
+  ([`837786f`](https://github.com/bec-project/bec/commit/837786ff1bd6171513c24aab7d7ccce03900fe1c))
+
+### Refactoring
+
+- Centralize scan queue statuses in bec_lib
+  ([`81cc78c`](https://github.com/bec-project/bec/commit/81cc78c20f3f20b3c5dd0df899e35308e2480e21))
+
+
 ## v4.13.0 (2026-12-01)
 
 ### Features
