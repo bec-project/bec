@@ -327,6 +327,25 @@ def test_scan_assembler_assemble_scan_resolves_device_args(dm_with_devices):
     assert request.scan_info.request_inputs["arg_bundle"] == ["samx", 1, "samy", 2]
 
 
+@pytest.mark.parametrize("queue", ["primary", "secondary"])
+@pytest.mark.parametrize("scan_cls", [CustomDirectScan, CustomFixedDirectScan])
+def test_scan_assembler_assemble_scan_propagates_queue(dm_with_devices, queue, scan_cls):
+    parent = mock.MagicMock()
+    parent.device_manager = dm_with_devices
+    assembler = ScanAssembler(parent=parent)
+    assembler.scan_manager.scan_dict = {scan_cls.scan_name: scan_cls}
+    assembler.scan_manager.available_scans = {}
+    msg = messages.ScanQueueMessage(
+        scan_type=scan_cls.scan_name,
+        parameter={"args": {"samx": (1,)}, "kwargs": {"system_config": {}}},
+        queue=queue,
+    )
+
+    request = assembler.assemble_scan(msg, "scan_id")
+
+    assert request.scan_info.scan_queue == queue
+
+
 def test_scan_assembler_assemble_scan_propagates_monitored_kwarg(dm_with_devices):
     parent = mock.MagicMock()
     parent.device_manager = dm_with_devices

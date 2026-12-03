@@ -94,6 +94,7 @@ class ScanAssembler:
                 user_metadata=user_metadata,
                 instruction_handler=self.parent.queue_manager.instruction_handler,
                 scan_id=scan_id,
+                scan_queue=msg.queue,
                 request_inputs=request_inputs,
                 **resolved_kwargs,
             )
