@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v4.13.2 (2026-12-03)
+
+### Bug Fixes
+
+- Apply scan queue to scan info
+  ([`fcea92c`](https://github.com/bec-project/bec/commit/fcea92c5149582221cc78ae760d85076e5d83611))
+
+
 ## v4.13.1 (2026-12-02)
 
 ### Bug Fixes
