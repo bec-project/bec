@@ -1,6 +1,54 @@
 # CHANGELOG
 
 
+## v4.14.0 (2026-12-04)
+
+### Bug Fixes
+
+- **file_writer**: List only the written file's datasets in the catalog
+  ([`8042a35`](https://github.com/bec-project/bec/commit/8042a3542ecfba2e0b5454f036abd993d84e98e5))
+
+### Features
+
+- **client**: Add the data_api property
+  ([`4374093`](https://github.com/bec-project/bec/commit/4374093c5321e6f4cc9a5986588ded995863a5d6))
+
+- **data_api**: Add a test kit for data paths
+  ([`956c2b8`](https://github.com/bec-project/bec/commit/956c2b8a82d7e72343185432ecbfc5debd954bc2))
+
+- **data_api**: Add decoders for BEC messages and stored datasets
+  ([`5541f6d`](https://github.com/bec-project/bec/commit/5541f6dde2605fb2b78ba1ab25f45bfbe9dd9c72))
+
+- **data_api**: Add scan scenarios and the data path contract
+  ([`c7daa1e`](https://github.com/bec-project/bec/commit/c7daa1eb6fd0dcb60e27f885dcf437c726a43e83))
+
+- **data_api**: Add the DataAPI facade with path registry and routing
+  ([`f428763`](https://github.com/bec-project/bec/commit/f428763941ce79ee579c0d47ac887287af53c87c))
+
+- **data_api**: Add the emission scheduler and subscriptions
+  ([`62b1347`](https://github.com/bec-project/bec/commit/62b1347737d0538f625dad73ccdece10f11f39a7))
+
+- **data_api**: Add the file path for finished scans
+  ([`a625ae4`](https://github.com/bec-project/bec/commit/a625ae4f13af258f873a0aaadfea7e888705d44c))
+
+- **data_api**: Add the Redis path for running scans and device streams
+  ([`27f083f`](https://github.com/bec-project/bec/commit/27f083f0ce3411c0cca3ea1a6a1ac6545d8577c2))
+
+- **data_api**: Add update snapshots and columnar series storage
+  ([`4899763`](https://github.com/bec-project/bec/commit/4899763a569d69e22d9041204ce263a476f01a8c))
+
+- **data_api**: Hold large stored columns as overview plus rows in view
+  ([`14d81b5`](https://github.com/bec-project/bec/commit/14d81b5c2cdd65c4357d176eb13291f2445dc561))
+
+- **scan_data_container**: Read a row range of a stored signal in slabs
+  ([`b4d480b`](https://github.com/bec-project/bec/commit/b4d480b0c2770e998b21687b70f2f405fcc1b8f7))
+
+### Testing
+
+- **data_api**: Check scan and async signal groups end to end
+  ([`1e913ae`](https://github.com/bec-project/bec/commit/1e913ae7fd01199765b9818c8f7a08a3eaa0b131))
+
+
 ## v4.13.2 (2026-12-03)
 
 ### Bug Fixes
