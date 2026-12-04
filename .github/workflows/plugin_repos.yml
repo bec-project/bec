@@ -25,7 +25,43 @@ on:
 
 
 jobs:
+  beamline-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Build beamline matrix
+        id: matrix
+        env:
+          BEAMLINE_REPO_NAMES: ${{ vars.BEAMLINE_REPO_NAMES }}
+          BEAMLINE_REPO_XNAME: ${{ vars.BEAMLINE_REPO_XNAME }}
+          BEAMLINE_REPO_NAMES_WITH_EXTRAS: ${{ vars.BEAMLINE_REPO_NAMES_WITH_EXTRAS }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          repos = json.loads(os.environ["BEAMLINE_REPO_NAMES"])
+          repo_xnames = json.loads(os.environ["BEAMLINE_REPO_XNAME"])
+          configs = json.loads(os.environ["BEAMLINE_REPO_NAMES_WITH_EXTRAS"])
+          matrix = {"include": [
+              {"beamline_repo": repo,
+               "beamline_xname": repo_xnames.get(repo, ""),
+               "beamline_config": configs[repo_xnames[repo]] if repo in repo_xnames else {}}
+              for repo in repos
+          ]}
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+              output.write(f"matrix={json.dumps(matrix)}\n")
+          PY
+
   plugin_repos:
+    needs: beamline-matrix
     runs-on: ubuntu-latest
     continue-on-error: true
     defaults:
@@ -37,8 +73,7 @@ jobs:
       QT_QPA_PLATFORM: "offscreen"
 
     strategy:
-      matrix:
-        beamline_repo: ${{ fromJSON(vars.BEAMLINE_REPO_NAMES) }}
+      matrix: ${{ fromJSON(needs.beamline-matrix.outputs.matrix) }}
 
     name: Plugin ${{ matrix.beamline_repo }}
 
@@ -57,6 +92,8 @@ jobs:
           OPHYD_DEVICES_BRANCH: ${{ inputs.OPHYD_DEVICES_BRANCH }}
           BEC_PLUGIN_REPO_URL: github.com/bec-project/${{ matrix.beamline_repo }}.git
           BEC_PLUGIN_REPO_NAME: ${{ matrix.beamline_repo }}
+          BEAMLINE_XNAME: ${{ matrix.beamline_xname }}
+          BEAMLINE_CONFIG: ${{ toJSON(matrix.beamline_config) }}
           GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
           PYTHON_VERSION: '3.11'
 
