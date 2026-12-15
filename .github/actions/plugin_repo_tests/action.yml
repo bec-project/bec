@@ -30,6 +30,14 @@ inputs:
   GH_READ_TOKEN: # id of input
     required: true
     description: "GitHub Read Token for accessing private repositories"
+  BEAMLINE_CONFIG:
+    required: false
+    default: "{}"
+    description: "JSON deployment settings containing package extras, plugins, and extra index URLs"
+  BEAMLINE_XNAME:
+    required: false
+    default: ""
+    description: "Beamline selected for the plugin's deployment settings"
 
 runs:
   using: "composite"
@@ -98,17 +106,56 @@ runs:
     - name: Install Python dependencies
       shell: bash
       if: ( steps.plugin_checkout.outputs.skip_tests != 'true' )
+      env:
+        BEAMLINE_CONFIG: ${{ inputs.BEAMLINE_CONFIG }}
+        BEAMLINE_XNAME: ${{ inputs.BEAMLINE_XNAME }}
+        GH_READ_TOKEN: ${{ inputs.GH_READ_TOKEN }}
+        BEC_LIB_EXTRAS: ${{ fromJSON(inputs.BEAMLINE_CONFIG).bec_lib_extras }}
+        BEC_IPYTHON_CLIENT_EXTRAS: ${{ fromJSON(inputs.BEAMLINE_CONFIG).bec_ipython_client_extras }}
+        BEC_SERVER_EXTRAS: ${{ fromJSON(inputs.BEAMLINE_CONFIG).bec_server_extras }}
+        OPHYD_DEVICES_EXTRAS: ${{ fromJSON(inputs.BEAMLINE_CONFIG).ophyd_devices_extras }}
+        BEC_WIDGETS_EXTRAS: ${{ fromJSON(inputs.BEAMLINE_CONFIG).bec_widgets_extras }}
+        PIP_EXTRA_INDEX_URL: ${{ join(fromJSON(inputs.BEAMLINE_CONFIG).bec_plugins_extra_index_url || fromJSON('[]'), ' ') }}
+        UV_EXTRA_INDEX_URL: ${{ join(fromJSON(inputs.BEAMLINE_CONFIG).bec_plugins_extra_index_url || fromJSON('[]'), ' ') }}
       run: |
+        echo "::group::Plugin installation settings"
+        echo "Plugin under test: ${PLUGIN_REPO_NAME}[dev]"
+        echo "Beamline: ${BEAMLINE_XNAME:-unmapped (dev-only defaults)}"
+        echo "bec_lib extras: dev${BEC_LIB_EXTRAS:+,$BEC_LIB_EXTRAS}"
+        echo "bec_ipython_client extras: dev${BEC_IPYTHON_CLIENT_EXTRAS:+,$BEC_IPYTHON_CLIENT_EXTRAS}"
+        echo "bec_server extras: dev${BEC_SERVER_EXTRAS:+,$BEC_SERVER_EXTRAS}"
+        echo "ophyd_devices extras: dev${OPHYD_DEVICES_EXTRAS:+,$OPHYD_DEVICES_EXTRAS}"
+        echo "bec_widgets extras: dev${BEC_WIDGETS_EXTRAS:+,$BEC_WIDGETS_EXTRAS}"
+        jq '{
+          bec_plugins: (.bec_plugins // {}),
+          bec_plugins_extra_index_url: ((.bec_plugins_extra_index_url // []) |
+            map(sub("://[^/]*@"; "://***@") | sub("[?#].*$"; "")))
+        }' <<< "$BEAMLINE_CONFIG"
+        echo "::endgroup::"
+
+        if [[ -n "$PIP_EXTRA_INDEX_URL" ]]; then
+          echo "PIP_EXTRA_INDEX_URL=$PIP_EXTRA_INDEX_URL" >> "$GITHUB_ENV"
+          echo "UV_EXTRA_INDEX_URL=$UV_EXTRA_INDEX_URL" >> "$GITHUB_ENV"
+        fi
         pip install uv
-        # print the current directory to verify the structure
-        echo "Current directory: $(pwd)"
-        echo "Available directories: $(ls _checkout_plugin_)"
-        uv pip install --system -e ./_checkout_plugin_/ophyd_devices[dev]
-        uv pip install --system -e ./_checkout_plugin_/bec/bec_lib[dev]
-        uv pip install --system -e ./_checkout_plugin_/bec/bec_ipython_client[dev]
-        uv pip install --system -e ./_checkout_plugin_/bec/bec_server[dev]
-        uv pip install --system -e ./_checkout_plugin_/bec_widgets[dev]
-        uv pip install --system -e ./_checkout_plugin_/${PLUGIN_REPO_NAME}[dev]
+        companion_plugins=()
+        while IFS=$'\t' read -r repo branch; do
+          git clone --depth 1 --branch "$branch" -- \
+            "https://oauth2:${GH_READ_TOKEN}@github.com/bec-project/${repo}.git" \
+            "./_checkout_plugin_/$repo"
+          companion_plugins+=(-e "./_checkout_plugin_/$repo")
+        done < <(jq -r --arg repo "$PLUGIN_REPO_NAME" \
+          '.bec_plugins // {} | to_entries[] | select(.key != $repo) | [.key, .value] | @tsv' \
+          <<< "$BEAMLINE_CONFIG")
+
+        uv pip install --system \
+          -e "./_checkout_plugin_/bec/bec_lib[dev${BEC_LIB_EXTRAS:+,$BEC_LIB_EXTRAS}]" \
+          -e "./_checkout_plugin_/bec/bec_ipython_client[dev${BEC_IPYTHON_CLIENT_EXTRAS:+,$BEC_IPYTHON_CLIENT_EXTRAS}]" \
+          -e "./_checkout_plugin_/bec/bec_server[dev${BEC_SERVER_EXTRAS:+,$BEC_SERVER_EXTRAS}]" \
+          -e "./_checkout_plugin_/ophyd_devices[dev${OPHYD_DEVICES_EXTRAS:+,$OPHYD_DEVICES_EXTRAS}]" \
+          -e "./_checkout_plugin_/bec_widgets[dev${BEC_WIDGETS_EXTRAS:+,$BEC_WIDGETS_EXTRAS}]" \
+          "${companion_plugins[@]}" \
+          -e "./_checkout_plugin_/${PLUGIN_REPO_NAME}[dev]"
 
     - name: Run Pytest
       shell: bash
