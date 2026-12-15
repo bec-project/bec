@@ -235,7 +235,7 @@ class AsyncWriter(threading.Thread):
         try:
             self.send_file_message(done=False, successful=False)
             self.initialize_stream_keys()
-            if not self.devices and not self.async_signals:
+            if not self.stream_keys:
                 return
             # self.register_async_callbacks()
             while not self.shutdown_event.is_set():
