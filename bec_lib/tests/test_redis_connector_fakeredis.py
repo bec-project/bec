@@ -4,7 +4,6 @@ import threading
 from typing import Generator
 from unittest import mock
 
-import fakeredis
 import pytest
 import redis
 from redis.client import Pipeline
@@ -19,6 +18,7 @@ from bec_lib.redis_connector import (
 )
 from bec_lib.redis_connector.managed_redis_connection import ManagedRedisConnection
 from bec_lib.serialization import MsgpackSerialization
+from bec_lib.tests.fixtures import FAKE_REDIS_POLL_MS, fake_redis_server
 
 from .test_managed_redis_connection import TestMessage
 
@@ -33,18 +33,14 @@ TestStreamEndpoint = EndpointInfo("test", TestMessage, MessageOp.STREAM)
 TestStreamEndpoint2 = EndpointInfo("test2", TestMessage, MessageOp.STREAM)
 
 
-def fake_redis_server(host, port, **kwargs):
-    redis = fakeredis.FakeRedis()
-    return redis
-
-
 @pytest.fixture
 def connected_connector(monkeypatch):
     monkeypatch.setattr(messages, "TestMessage", TestMessage, raising=False)
     connector = ManagedRedisConnection("localhost:1", redis_cls=fake_redis_server)
     monkeypatch.setattr(connector, "RETRY_ON_TIMEOUT", 0)
-    connector.flushall()
+    connector.LISTENER_POLL_MS = FAKE_REDIS_POLL_MS
     try:
+        connector.flushall()
         yield connector
     finally:
         connector.shutdown()

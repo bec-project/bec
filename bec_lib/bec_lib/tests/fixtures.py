@@ -4,13 +4,40 @@ import copy
 import os
 import threading
 import uuid
+from collections.abc import Iterator
 from unittest import mock
 
 import pytest
 import yaml
+from redis import Redis
 
+from bec_lib.redis_connector import RedisConnector
 from bec_lib.service_config import ServiceConfig
 from bec_lib.tests.utils import ClientMock, ConnectorMock, DMClientMock
+
+# Keep shutdown responsive while waiting for blocking stream and Pub/Sub reads.
+FAKE_REDIS_POLL_MS = 10
+
+
+def fake_redis_server(*_args: object, **_kwargs: object) -> Redis:
+    """Create an isolated fake Redis client, ignoring connection settings."""
+    # fakeredis is a development dependency, while pytest auto-loads this plugin.
+    import fakeredis  # pylint: disable=import-outside-toplevel
+
+    return fakeredis.FakeRedis()
+
+
+@pytest.fixture
+def connected_connector() -> Iterator[RedisConnector]:
+    """Provide a Redis connector backed by a fresh fake server for each test."""
+    connector = RedisConnector("localhost:1", redis_cls=fake_redis_server)
+    try:
+        connection = connector._managed_connection  # pylint: disable=protected-access
+        connection.LISTENER_POLL_MS = FAKE_REDIS_POLL_MS
+        connection.flushall()
+        yield connector
+    finally:
+        connector.shutdown()
 
 
 @pytest.fixture
