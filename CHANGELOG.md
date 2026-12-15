@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v4.14.1 (2026-12-15)
+
+### Bug Fixes
+
+- **tests**: Share Redis connector fixtures and shorten listener polling
+  ([`4fe3fb6`](https://github.com/bec-project/bec/commit/4fe3fb6382b7332e216ec74017f0450217896680))
+
+
 ## v4.14.0 (2026-12-04)
 
 ### Bug Fixes
