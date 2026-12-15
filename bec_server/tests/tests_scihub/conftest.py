@@ -1,13 +1,12 @@
 from unittest import mock
 
-import fakeredis
 import pytest
 
 from bec_lib import plugin_helper
 from bec_lib.logger import bec_logger
 from bec_lib.messages import BECStatus
-from bec_lib.redis_connector import RedisConnector
 from bec_lib.service_config import ServiceConfig
+from bec_lib.tests import fixtures
 from bec_lib.tests.utils import ConnectorMock
 from bec_server.scihub import SciHub
 from bec_server.scihub.atlas.atlas_connector import AtlasConnector
@@ -54,29 +53,8 @@ def SciHubMock():
     scihub_mocked.shutdown()
 
 
-def fake_redis_server(host, port, **kwargs):
-    redis = fakeredis.FakeRedis()
-    return redis
-
-
-@pytest.fixture
-def connected_connector():
-    connector = RedisConnector("localhost:1", redis_cls=fake_redis_server)
-    connector._managed_connection.flushall()
-    try:
-        yield connector
-    finally:
-        connector.shutdown()
-
-
-@pytest.fixture
-def connected_atlas_connector():
-    connector = RedisConnector("localhost:1", redis_cls=fake_redis_server)
-    connector._managed_connection.flushall()
-    try:
-        yield connector
-    finally:
-        connector.shutdown()
+# Register the fixture under a second name so Atlas has its own Redis instance.
+connected_atlas_connector = fixtures.connected_connector
 
 
 @pytest.fixture()

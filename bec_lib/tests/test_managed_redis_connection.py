@@ -836,6 +836,21 @@ def test_stream_connection_waits_for_read_before_logging_recovery(
     assert connector._redis_conn.xread.call_count == (2 if from_start else 3)
 
 
+@pytest.mark.parametrize("poll_ms", [10, 200])
+def test_listener_poll_interval(connector: ManagedRedisConnection, poll_ms: int):
+    connector.LISTENER_POLL_MS = poll_ms
+    topics = {MessageEndpoints.scan_history().endpoint: "0-0"}
+    connector._try_read_streams(topics)
+    connector._redis_conn.xread.assert_called_once_with(topics, block=poll_ms)
+
+    connector._pubsub_conn.get_message.return_value = None
+    with mock.patch.object(
+        connector._stop_events_listener_thread, "is_set", side_effect=[False, True]
+    ):
+        connector._get_messages_loop()
+    connector._pubsub_conn.get_message.assert_called_once_with(timeout=poll_ms / 1000)
+
+
 def test_pubsub_connection_logs_once_and_logs_recovery(
     connector: ManagedRedisConnection, connector_logger
 ):

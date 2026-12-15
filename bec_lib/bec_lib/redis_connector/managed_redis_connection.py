@@ -111,6 +111,7 @@ class _CancellableRetry(Retry):
 
 class ManagedRedisConnection:
     RETRY_ON_TIMEOUT: int = 20
+    LISTENER_POLL_MS: int = 200
 
     def __init__(
         self,
@@ -575,7 +576,8 @@ class ManagedRedisConnection:
                     [(t, self._redis_conn.xrange(t, "-", end)) for t, end in topics_ids.items()],
                     None,
                 )
-            return (self._redis_conn.xread(topics_ids, block=200) or [], None)  # type: ignore strs are fine key and id types
+            response = self._redis_conn.xread(topics_ids, block=self.LISTENER_POLL_MS)  # type: ignore[arg-type]
+            return response or [], None
         except redis.exceptions.ConnectionError:
             return None, self.connection_error_str
         except redis.exceptions.NoPermissionError:
@@ -777,7 +779,7 @@ class ManagedRedisConnection:
         while not self._stop_events_listener_thread.is_set():
             self._garbage_collect_cb_refs()
             try:
-                msg = self._pubsub_conn.get_message(timeout=0.2)
+                msg = self._pubsub_conn.get_message(timeout=self.LISTENER_POLL_MS / 1000)
             except redis.exceptions.ConnectionError:
                 if not error:
                     error = True

@@ -1,7 +1,6 @@
 import time
 from typing import Generator
 
-import fakeredis
 import pytest
 
 from bec_lib import messages
@@ -27,20 +26,10 @@ TestStreamEndpoint = EndpointInfo("test", TestMessage, MessageOp.STREAM)
 TestStreamEndpoint2 = EndpointInfo("test2", TestMessage, MessageOp.STREAM)
 
 
-def fake_redis_server(host, port, **kwargs):
-    redis = fakeredis.FakeRedis()
-    return redis
-
-
 @pytest.fixture
-def connected_connector(monkeypatch):
-    connector = RedisConnector("localhost:1", redis_cls=fake_redis_server)
-    monkeypatch.setattr(connector._managed_connection, "RETRY_ON_TIMEOUT", 0)
-    connector._managed_connection.flushall()
-    try:
-        yield connector
-    finally:
-        connector.shutdown()
+def connected_connector(connected_connector, monkeypatch):
+    monkeypatch.setattr(connected_connector._managed_connection, "RETRY_ON_TIMEOUT", 0)
+    return connected_connector
 
 
 def test_connector_publish_metrics(connected_connector):
