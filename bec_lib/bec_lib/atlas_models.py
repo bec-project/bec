@@ -51,6 +51,7 @@ class _DeviceModelCore(BaseModel):
     readOnly: bool = False
     softwareTrigger: bool = False
     userParameter: dict = {}
+    source: str | None = None
 
     @field_validator("description", mode="before")
     @classmethod
@@ -141,6 +142,7 @@ class DeviceHashModel(BaseModel, frozen=True):
     softwareTrigger: HashInclusion = HashInclusion.EXCLUDE
     onFailure: HashInclusion = HashInclusion.EXCLUDE
     userParameter: DictHashInclusion = DictHashInclusion()
+    source: HashInclusion = HashInclusion.EXCLUDE
 
     def shallow_dump(self) -> dict[str, _InclusionT]:
         return {k: getattr(self, k) for k in self.__class__.model_fields}

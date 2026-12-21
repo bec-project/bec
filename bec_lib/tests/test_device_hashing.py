@@ -432,3 +432,10 @@ def test_hashable_device_set_or_adds_variants():
         "deviceConfig": {"param": "other_value"},
         "needs": [],
     }
+
+
+def test_source_does_not_change_device_identity():
+    device = HashableDevice(**TEST_DEVICE_DICT)
+    loaded = HashableDevice(**TEST_DEVICE_DICT, source="/motors.yaml")
+    assert device == loaded
+    assert not device.is_variant(loaded)

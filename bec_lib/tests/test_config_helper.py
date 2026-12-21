@@ -1338,3 +1338,39 @@ def test_merge_conflicts_individual_resolution(config_helper):
 
     # Config should have current value after individual resolution
     assert config["device1"]["enabled"] is False
+
+
+def test_config_source_tracks_winning_definition(config_helper, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    main = tmp_path / "main.yaml"
+    group = tmp_path / "group.yaml"
+    motors = tmp_path / "motors.yaml"
+    main.write_text("samx: {}\nsamy: {source: stale}\ngroups: [!include group.yaml]\n")
+    group.write_text("samz: {}\nmotors: !include motors.yaml\n")
+    motors.write_text("samx: {enabled: true}\n")
+
+    config = config_helper._load_config_from_file("main.yaml")
+
+    assert config == {
+        "samx": {"enabled": True, "source": str(motors.resolve())},
+        "samy": {"source": str(main.resolve())},
+        "samz": {"source": str(group.resolve())},
+    }
+
+
+def test_config_source_is_runtime_metadata(config_helper, tmp_path):
+    path = tmp_path / "motor.yaml"
+    path.write_text("samx: {enabled: true, deviceClass: Motor, readoutPriority: monitored}\n")
+    with mock.patch.object(config_helper, "send_config_request") as send:
+        config_helper.add_to_session(str(path))
+    config = send.call_args.kwargs["config"]
+    assert config["samx"]["source"] == str(path.resolve())
+
+    other = {"samx": {**config["samx"], "source": "/other.yaml", "deviceConfig": {}}}
+    with mock.patch.object(
+        config_helper._device_manager, "get_device_config_cached", return_value=other
+    ):
+        assert config_helper._get_config_conflicts(config) == {}
+        config_helper.save_current_session(str(path))
+    assert "source" not in yaml.safe_load(path.read_text())["samx"]
+    assert other["samx"]["source"] == "/other.yaml"
