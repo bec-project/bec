@@ -1,5 +1,11 @@
 [tool.semantic_release]
-build_command = "./ci/build_python_services.sh"
+# Include both npm manifests in the same version commit as the Python packages.
+build_command = """
+set -e
+npm --prefix bec_lib_ts version "$NEW_VERSION" --no-git-tag-version --ignore-scripts --allow-same-version
+git add -- bec_lib_ts/package.json bec_lib_ts/package-lock.json
+./ci/build_python_services.sh
+"""
 version_toml = [
     "./bec_server/pyproject.toml:project.version",
     "./bec_lib/pyproject.toml:project.version",
