@@ -301,7 +301,7 @@ class ConfigHelper:
         logger.info(f"Loading config from file: {path}")
         try:
             with open(path, "r", encoding="utf-8") as stream:
-                data = yaml_load(stream)
+                data = yaml_load(stream, track_source=True)
         except (OSError, UnicodeError, yaml.YAMLError) as exc:
             raise DeviceConfigError(f"Failed to load config file '{path}': {exc}") from exc
 
@@ -444,6 +444,8 @@ class ConfigHelper:
                     raise exc
 
             for element, value in config.items():
+                if element == "source":
+                    continue
                 current_value = current_config[dev].get(element, None)
                 if element == "deviceConfig" and value is None:
                     value = {}
@@ -746,6 +748,7 @@ class ConfigHelper:
         """Convert the config to a yaml-friendly structure without mutating the cached config."""
         prepared_config = copy.deepcopy(config)
         for dev_conf in prepared_config.values():
+            dev_conf.pop("source", None)
             if "deviceTags" in dev_conf and isinstance(dev_conf["deviceTags"], set):
                 dev_conf["deviceTags"] = sorted(dev_conf["deviceTags"])
         return prepared_config

@@ -383,6 +383,14 @@ def test_config_handler_update_device_config_misc(config_handler, make_samx):
         validate_update.assert_called_once_with({"readOnly": True})
 
 
+def test_config_handler_preserves_source_on_update(config_handler, make_samx):
+    device = make_samx({"source": "/motors.yaml"})["samx"]
+    config_handler._update_device_config(device, {"readOnly": True})
+    with pytest.raises(DeviceConfigError, match="Cannot update key source"):
+        config_handler._update_device_config(device, {"source": "/other.yaml"})
+    assert device._config["source"] == "/motors.yaml"
+
+
 def test_config_handler_update_device_config_raise(config_handler, make_samx):
     dev = make_samx()
     with mock.patch.object(config_handler, "_validate_update") as validate_update:
