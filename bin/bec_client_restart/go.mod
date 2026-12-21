@@ -12,4 +12,4 @@ require (
 	go.uber.org/atomic v1.11.0 // indirect
 )
 
-replace bec_lib_go => ../bec_lib_go
+replace bec_lib_go => ../../bec_lib_go

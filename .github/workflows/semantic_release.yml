@@ -1,6 +1,7 @@
 name: Continuous Delivery
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -11,11 +12,13 @@ permissions:
 
 jobs:
   release:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     concurrency:
       group: ${{ github.workflow }}-release-${{ github.ref_name }}
       cancel-in-progress: false
     outputs:
+      release_tag: ${{ steps.release_step.outputs.release_tag }}
       release_made: ${{ steps.release_step.outputs.release_made }}
 
     permissions:
@@ -83,6 +86,11 @@ jobs:
 
           printf '%s\n' "Verified upstream branch has not changed, continuing with release..."
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
       - name: Semantic Version Release
         id: release_step
         env:
@@ -94,6 +102,8 @@ jobs:
           echo "release_made=true" >> "$GITHUB_OUTPUT"
           twine upload dist/* -u __token__ -p ${{ secrets.CI_PYPI_TOKEN }} --skip-existing
           semantic-release publish
+          tag=$(git describe --tags --exact-match --match 'v[0-9]*' HEAD)
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
 
   build-and-push:
     permissions:
@@ -102,3 +112,44 @@ jobs:
     needs: release
     if: ${{ needs.release.outputs.release_made == 'true' }}
     uses: ./.github/workflows/container_build.yml
+
+  # npm provenance identifies the workflow run's SHA. Start a new run on
+  # the version commit created by semantic-release after Python publication.
+  dispatch-npm:
+    needs: release
+    if: needs.release.outputs.release_made == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Run npm release on the published tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.release.outputs.release_tag }}
+        run: gh workflow run semantic_release.yml --ref "$RELEASE_TAG"
+
+  npm-package:
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    uses: ./.github/workflows/typescript.yml
+    with:
+      ref: ${{ github.sha }}
+      release: true
+
+  npm-publish:
+    needs: npm-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: npm-package
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Publish tested tarball to npm
+        run: npm publish ./*.tgz --access public --provenance --ignore-scripts

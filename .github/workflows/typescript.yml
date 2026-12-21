@@ -1,0 +1,67 @@
+name: TypeScript tests
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+      release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bec_lib_ts
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: bec_lib_ts/package-lock.json
+      - name: Install Python BEC from this checkout
+        working-directory: .
+        run: python -m pip install -e ./bec_lib
+      - run: npm ci
+      - name: Verify the BEC package versions
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("../bec_lib/pyproject.toml", "rb"))["project"]["version"])')
+          node -e '
+            const assert = require("node:assert/strict");
+            const lock = require("./package-lock.json");
+            for (const pkg of [require("./package.json"), lock, lock.packages[""]]) {
+              assert.equal(pkg.version, process.argv[1], "Expected npm version " + process.argv[1]);
+            }
+          ' "$version"
+          if [[ "$RELEASE" == "true" && ( "$(git rev-parse HEAD)" != "$GITHUB_SHA" || "$GITHUB_REF" != "refs/tags/v$version" ) ]]; then
+            echo "::error::Expected the workflow and checkout to match release v$version"
+            exit 1
+          fi
+      - name: Run Vitest against Python BEC messages
+        run: npm test
+      - name: Pack and verify the compiled entry point
+        run: |
+          archive=$(npm pack --ignore-scripts --silent)
+          npm install --prefix "$RUNNER_TEMP/consumer" --ignore-scripts "./$archive"
+          cd "$RUNNER_TEMP/consumer"
+          node -e 'require("node:assert/strict").equal(typeof require("@bec-project/bec-lib").MsgpackSerialization.loads, "function")'
+      - uses: actions/upload-artifact@v4
+        if: inputs.release
+        with:
+          name: npm-package
+          path: bec_lib_ts/*.tgz
+          if-no-files-found: error

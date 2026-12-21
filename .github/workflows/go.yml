@@ -38,16 +38,16 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version-file: ./bec/bin/bec_lib_go/go.mod
+          go-version-file: ./bec/bec_lib_go/go.mod
 
       - name: Generate Python msgpack fixtures
         run: |
           cd ./bec
-          python ./bin/bec_lib_go/testdata/generate_python_messages.py --output-dir ./bin/bec_lib_go/messages/testdata/generated
+          python ./bec_lib_go/testdata/generate_python_messages.py --output-dir ./bec_lib_go/messages/testdata/generated
 
       - name: Run Go tests
         run: |
-          cd ./bec/bin/bec_lib_go
+          cd ./bec/bec_lib_go
           go test ./...
 
       - name: Build Go tools
