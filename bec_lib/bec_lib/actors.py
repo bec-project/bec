@@ -4,8 +4,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Protocol
 
-from typing_extensions import TypeAliasType  # only for 3.11
-
 from bec_lib.client import BECClient
 
 
@@ -47,9 +45,7 @@ class ActorAction(Protocol):
         """A callable which an actor calls if it has met the associated condition"""
 
 
-ActorActionTable = TypeAliasType(
-    "ActorActionTable", dict[ActorConditionSet | ActorCondition, ActorAction]
-)
+type ActorActionTable = dict[ActorConditionSet | ActorCondition, ActorAction]
 """Mapping of action conditions to their actions. Keys are condition callables
 which evaluate to booleans, or combinations of such callables. Values are
 Actions, callables which accept a BECClient as their only argument, and specify

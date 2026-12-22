@@ -41,7 +41,7 @@ jobs:
               with:
                   BEC_CORE_BRANCH: ${{ inputs.BEC_CORE_BRANCH }}
                   OPHYD_DEVICES_BRANCH: ${{ inputs.OPHYD_DEVICES_BRANCH }}
-                  PYTHON_VERSION: 3.11
+                  PYTHON_VERSION: 3.13
 
             - name: Run Pytest with Coverage
               id: coverage

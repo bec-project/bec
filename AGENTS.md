@@ -180,7 +180,7 @@ comes from a `service_config.yaml`; see `bec_config_template.yaml` for an exampl
 
 ## Style And Change Hygiene
 
-- Python 3.11+, 4-space indentation, 100-character line limit
+- Python 3.12+, 4-space indentation, 100-character line limit
 - prefer `from __future__ import annotations` in new Python modules and when touching files that
   already follow that pattern
 - use `f`-strings instead of `%` formatting or `str.format()`
@@ -205,10 +205,10 @@ warnings.
 
 Requires:
 
-- Python 3.11+
+- Python 3.12+
 - Redis for anything beyond unit tests
 
-CI currently runs Python 3.11, 3.12, 3.13, and 3.14.
+CI currently runs Python 3.12, 3.13, and 3.14, with 3.13 as the default.
 
 Editable install order matters because the other packages depend on `bec_lib`:
 

@@ -58,7 +58,7 @@ jobs:
           BEC_PLUGIN_REPO_URL: github.com/bec-project/${{ matrix.beamline_repo }}.git
           BEC_PLUGIN_REPO_NAME: ${{ matrix.beamline_repo }}
           GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
-          PYTHON_VERSION: '3.11'
+          PYTHON_VERSION: '3.13'
 
       
 

@@ -1,4 +1,4 @@
-FROM python:3.11-slim AS bec_linux_base
+FROM python:3.13-slim AS bec_linux_base
 
 # This image should be built and pushed to the container repo on release
 # The result is used in Containerfile.worker to create the local worker image 
