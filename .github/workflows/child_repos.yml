@@ -43,7 +43,7 @@ jobs:
           BEC_WIDGETS_BRANCH: ${{ inputs.BEC_WIDGETS_BRANCH }}
           BEC_CORE_BRANCH: ${{ inputs.BEC_CORE_BRANCH }}
           OPHYD_DEVICES_BRANCH: ${{ inputs.OPHYD_DEVICES_BRANCH }}
-          PYTHON_VERSION: '3.11'
+          PYTHON_VERSION: '3.13'
       - name: Run Pytest
         run: |
           pip install pytest pytest-random-order
@@ -80,7 +80,7 @@ jobs:
         with:
           auto-update-conda: true
           auto-activate-base: true
-          python-version: "3.11"
+          python-version: "3.13"
 
       - name: Install dependencies
         run: |
@@ -98,7 +98,7 @@ jobs:
           echo -e "\033[35;1m Using branch $PLUGIN_REPO_BRANCH of bec_testing_plugin \033[0;m";
           git clone --branch $PLUGIN_REPO_BRANCH https://github.com/bec-project/bec_testing_plugin.git
           cd ./bec
-          conda create -q -n test-environment python=3.11
+          conda create -q -n test-environment python=3.13
           source ./bin/install_bec_dev.sh -t
           cd ../
           pip install -e ./ophyd_devices -e .[dev,pyside6] -e ./bec_testing_plugin
@@ -130,7 +130,7 @@ jobs:
         with:
           OPHYD_DEVICES_BRANCH: ${{ inputs.OPHYD_DEVICES_BRANCH }}
           BEC_CORE_BRANCH: ${{ inputs.BEC_CORE_BRANCH }}
-          PYTHON_VERSION: '3.11'
+          PYTHON_VERSION: '3.13'
       - name: Run Pytest
         run: |
           pip install pytest pytest-random-order

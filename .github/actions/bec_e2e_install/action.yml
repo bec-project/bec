@@ -19,7 +19,7 @@ inputs:
     description: "Branch of BEC Testing Plugin to install"
   PYTHON_VERSION: # id of input
     required: false
-    default: "3.11"
+    default: "3.13"
     description: "Python version to use"
 
 runs:
