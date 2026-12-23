@@ -73,6 +73,7 @@ def _format_rich_text(
     Build the small subset of HTML used by rich messaging services.
     """
     if bold or italic or color:
+        text = html.escape(text, quote=False)
         if bold:
             text = f"<strong>{text}</strong>"
         if italic:
@@ -611,8 +612,8 @@ class SciLogMessageServiceObject(MessageServiceObject):
         """
         Add text to the SciLog message with optional inline HTML formatting.
 
-        When any formatting option is supplied the text is wrapped in a ``<p>``
-        paragraph so SciLog renders it correctly.
+        When any formatting option is supplied, the text is escaped before applying
+        the formatting and wrapping it in a ``<p>`` paragraph.
 
         Args:
             text: The text content.

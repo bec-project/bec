@@ -924,6 +924,19 @@ def test_scilog_add_text_no_formatting(scilog_message):
     assert scilog_message._content[0].content == "plain"
 
 
+def test_scilog_add_text_escapes_before_nested_formatting(scilog_message):
+    scilog_message.add_text('1<x<10 & "A" > B', bold=True, italic=True, color="red")
+    assert scilog_message._content[0].content == (
+        '<p><mark class="pen-red"><em><strong>1&lt;x&lt;10 &amp; "A" &gt; B</strong></em></mark></p>'
+    )
+
+
+def test_scilog_add_text_preserves_generated_html(scilog_message):
+    content = '<pre><code class="language-python">x &lt; 10</code></pre>'
+    scilog_message.add_text(content)
+    assert scilog_message._content[0].content == content
+
+
 def test_scilog_add_text_bold(scilog_message):
     scilog_message.add_text("hello", bold=True)
     assert scilog_message._content[0].content == "<p><strong>hello</strong></p>"
